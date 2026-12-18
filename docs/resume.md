@@ -50,6 +50,7 @@ I'm a product engineer who builds front ends in React and TypeScript. I've shipp
 
 ## Projects
 
+- **GlyphKit:** 38 primitives with their own tokens, motion and theming (glyphkit.design).
 - **protoLab:** self-hosted inference and evaluation lab (vLLM, LiteLLM, Langfuse) that benchmarks local models against frontier models on agent tasks.
 - **ORBIS:** voice-first AI companion (Rust, Tauri) with on-device speech and a small model.
 

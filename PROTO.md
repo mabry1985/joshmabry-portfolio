@@ -24,6 +24,7 @@ All scripts live in `package.json`:
 | `pnpm resume:pdf` | `docs/resume.md` → `public/josh-mabry-resume.pdf` |
 | `pnpm og:image` | `scripts/build-og.mjs` → `public/og-image.png` (1200×630 share card) |
 | `pnpm test` | Copy guardrails (`node --test`, `test/copy.test.mjs`) |
+| `pnpm fonts:sync` | Subset Geist / Geist Mono from the `geist` package into `public/fonts/` (proposed, redesign branch) |
 
 `resume:pdf` runs `scripts/build-resume.mjs`, which renders a markdown
 résumé to an ATS-safe PDF via headless Chrome (`puppeteer-core`; set `CHROME_PATH`
@@ -74,6 +75,32 @@ The rules, in the imperative:
   component prop, not a magic hex/px value.
 - **If a component you need does not exist in `@protolabsai/ui`, stop and say so.**
   Do not invent one. Flag the gap so a real component can be added upstream.
+
+### Proposed amendment (2026-12-17, pending Josh): craft stylesheets
+
+> From the redesign prototype. Not in force until Josh
+> approves; on approval, fold into §3 and §4 and drop this heading.
+
+- `src/craft/` holds the site's craft pieces (run replay, theme study, chart study,
+  craft log, the command-palette host). They compose `@protolabsai/ui` components
+  (ToolCard, Tabs, Badge, Switch, Table, CommandPalette, Kbd) and only add what the
+  design system does not ship.
+- **One site-local stylesheet, `src/craft/craft.css`,** is allowed for those pieces.
+  It uses `--pl-*` tokens only for color, spacing, radius, type and motion: no hex, no
+  color functions, no local token file. `test/layout.test.mjs` enforces this. The two
+  custom properties it defines (`--series`, `--dash`) only map chart series onto
+  `--pl-color-chart-*` tokens and dash patterns.
+- A piece that turns out reusable (the replay player, `.sr-only`) is a candidate to move
+  upstream into `@protolabsai/ui`.
+- `craft.css` also carries the site's identity layer (pass 2): the display type scale
+  (multiples of `--pl-font-base-size`; tracking in `em`, since the design system has no
+  display-size or tracking tokens), the drafting-grid ground, `::selection`, and the
+  section entrance. Still tokens only for colour, space, radius and motion.
+- **Fonts: `src/fonts.css`** declares Geist and Geist Mono (the faces `--pl-font-sans` and
+  `--pl-font-mono` name), self-hosted from the `geist` package as Latin subsets in
+  `public/fonts/`. `pnpm fonts:sync` regenerates them; `index.html` preloads the sans face.
+  `test/fonts.test.mjs` guards it.
+- `index.css` stays layout-only (hero grid, section heads, bento grid, section rhythm, contact).
 
 ## 4. Layout
 

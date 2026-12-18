@@ -9,7 +9,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -21,6 +21,13 @@ const raw = (p) => readFileSync(join(root, p), "utf8");
 const norm = (s) => s.replace(/\s+/g, " ");
 
 const appRaw = raw("src/App.tsx");
+// The craft pieces (src/craft/*.tsx, the replay script) render copy too.
+const CRAFT_FILES = readdirSync(join(root, "src/craft"))
+  .filter((f) => /\.tsx?$/.test(f))
+  .map((f) => `src/craft/${f}`);
+const craftRaw = Object.fromEntries(CRAFT_FILES.map((f) => [f, raw(f)]));
+const replayRaw = raw("src/craft/RunReplay.tsx");
+const scriptRaw = raw("src/craft/replay-script.ts");
 const app = norm(appRaw);
 const portfolio = norm(raw("docs/portfolio.md"));
 const resumeRaw = raw("docs/resume.md");
@@ -29,6 +36,7 @@ const resume = norm(resumeRaw);
 // Every public surface.
 const SURFACES = {
   "src/App.tsx": appRaw,
+  ...craftRaw,
   "index.html": raw("index.html"),
   "docs/portfolio.md": raw("docs/portfolio.md"),
   "docs/resume.md": resumeRaw,
@@ -36,32 +44,37 @@ const SURFACES = {
   "docs/github-profile.md": raw("docs/github-profile.md"),
 };
 
-const HERO_H1_A = "I build agent systems";
-const HERO_H1_B = "the interfaces";
+// Redesign (2026-12-17): front-end and design engineering lead; agent
+// systems are what the interfaces are for.
+// H1 approved verbatim by Josh (2026-12-17, pass 2). No GradientText on it.
+const HERO_H1 = "I build interfaces and the systems behind them.";
 const HERO_LEAD =
-  "Right now that's protoAgent, an open-source agent framework I designed, and the console I built to run it. Before that, I worked on design systems and data visualization.";
+  "Right now that's the protoLabs design system and the React console I built on it to run protoAgent, an open-source agent framework I designed. Before that, I built component libraries and accessible data visualization.";
+
+// Section headings, in page order: [heading id, text].
+const SECTION_HEADINGS = [
+  ["work-heading", "Work"],
+  ["craft-heading", "Craft log"],
+  ["experience-heading", "Experience"],
+  ["contact-heading", "Contact"],
+];
 
 // ── Hero ─────────────────────────────────────────────────────────────────────
 
-// D2 short form (#21).
-test("hero eyebrow carries the D2 label on the site and in docs/portfolio.md", () => {
+test("hero eyebrow carries the Product engineer label on the site and in docs/portfolio.md", () => {
   assert.match(appRaw, /<Eyebrow>Josh Mabry · Product engineer<\/Eyebrow>/);
   assert.ok(portfolio.includes("**Josh Mabry · Product engineer**"));
 });
 
-test("H1 renders two hero-line spans, GradientText only on the second", () => {
-  assert.ok(app.includes(`<span className="hero-line">${HERO_H1_A}</span>`));
-  assert.ok(app.includes(`and <GradientText>${HERO_H1_B}</GradientText> people run them through.`));
-  assert.doesNotMatch(app, /<GradientText>I build/);
+test("H1 is the approved sentence, plain text, with no gradient anywhere on the page", () => {
+  assert.ok(app.includes(`<h1 className="hero-title">${HERO_H1}</h1>`), "H1 missing or altered in src/App.tsx");
+  assert.doesNotMatch(appRaw, /GradientText/, "the gradient is gone from the hero");
 });
 
 test("hero lead is the approved copy and mirrors docs/portfolio.md", () => {
   assert.ok(app.includes(HERO_LEAD), "hero Lead copy missing/altered in src/App.tsx");
   assert.ok(portfolio.includes(HERO_LEAD), "hero Lead out of sync in docs/portfolio.md");
-  assert.ok(
-    portfolio.includes(`# ${HERO_H1_A} and ${HERO_H1_B} people run them through.`),
-    "H1 out of sync in docs/portfolio.md",
-  );
+  assert.ok(portfolio.includes(`# ${HERO_H1}`), "H1 out of sync in docs/portfolio.md");
 });
 
 // D2 (#21, 2026-11-03).
@@ -77,14 +90,14 @@ test("the résumé headline matches the one recorded in the brief", () => {
 
 // ── Case studies ─────────────────────────────────────────────────────────────
 
-// D5 (#21): where agent and interface meet leads; design and FEWS NET support.
-test("case studies lead with agent interfaces, then delivery gates, then supporting work", () => {
-  const ui = appRaw.indexOf("Case study · Agent interfaces");
-  const gates = appRaw.indexOf("Case study · Delivery gates");
-  const support = appRaw.indexOf("Supporting work · Design systems and accessibility");
-  assert.ok(ui > -1 && gates > -1 && support > -1, "a section is missing");
-  assert.ok(ui < gates && gates < support, "sections out of order: agent interfaces, delivery gates, supporting work");
-  assert.doesNotMatch(appRaw, /Case study · Data visualization/, "FEWS NET is supporting proof, not a lead case study (D5)");
+// Redesign order: hero (with the run replay), work, craft log, experience,
+// contact. "How I work" and the Other work section are retired.
+test("sections run hero replay, work, craft log, experience, contact", () => {
+  const order = ["<RunReplay", ...SECTION_HEADINGS.map(([id, h]) => `<Heading id="${id}">${h}</Heading>`)].map((m) => appRaw.indexOf(m));
+  assert.ok(order.every((i) => i > -1), "a section is missing");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "sections out of order");
+  assert.doesNotMatch(appRaw, /How I work|<Steps\b/, "How I work is retired");
+  assert.doesNotMatch(appRaw, /<Eyebrow>Other work<\/Eyebrow>/, "Other work is one line under Experience now");
 });
 
 test("the retired 10-16 label is gone from every surface", () => {
@@ -104,11 +117,32 @@ test("case studies link to the live work", () => {
   }
 });
 
-test("the workflow specimen uses the design-system ToolCard and says it is illustrative", () => {
-  assert.match(appRaw, /from "@protolabsai\/ui\/tool-card"/);
-  assert.match(app, /Illustrative run, drawn with the ToolCard component from the protoLabs design system\./);
+test("the run replay uses the design-system ToolCard and says it is illustrative", () => {
+  assert.match(replayRaw, /from "@protolabsai\/ui\/tool-card"/);
+  assert.match(norm(replayRaw), /Illustrative run, drawn with the ToolCard component from the protoLabs design system\./);
   // Durations would be invented numbers on an illustrative run.
-  assert.doesNotMatch(appRaw, /<ToolCard[^>]*duration=/);
+  for (const [file, text] of Object.entries({ "src/App.tsx": appRaw, ...craftRaw })) {
+    assert.doesNotMatch(text, /<ToolCard[^>]*duration=/, `${file} passes a duration`);
+    assert.doesNotMatch(text, /durationMs|\bduration:/, `${file} carries a duration`);
+  }
+});
+
+// The mechanism must match the real one: missing marker, at most two nudges,
+// then an honest incomplete label.
+test("the replay script follows the completion-check mechanism", () => {
+  const nudges = [...scriptRaw.matchAll(/completion check · nudge (\d) of (\d)/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(nudges, [["1", "2"], ["2", "2"]], "nudges are 1 of 2 and 2 of 2, never a third");
+  assert.match(scriptRaw, /flag: "no marker"/, "a lane stops without its completion marker");
+  assert.match(scriptRaw, /flag: "incomplete"/, "the silent lane is labeled incomplete");
+  assert.match(scriptRaw, /export const SCENARIOS[\s\S]*"delivers"[\s\S]*"incomplete"/);
+});
+
+test("the replay is keyboard operable and announces its step", () => {
+  assert.match(replayRaw, /type="range"/, "a native range scrubber");
+  assert.match(replayRaw, /aria-valuetext=/);
+  assert.match(replayRaw, /aria-live="polite"/);
+  assert.match(replayRaw, /prefers-reduced-motion: reduce/);
+  assert.match(replayRaw, /IntersectionObserver/);
 });
 
 // ── Résumé ───────────────────────────────────────────────────────────────────
@@ -217,10 +251,10 @@ const AVAILABILITY = "I'm looking for product engineering work, full-time or con
 
 // The opening tag of every <a> whose href is `href`, whitespace-collapsed.
 const anchors = (href) => [...app.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(`href="${href}"`));
-// The <Section> block that carries the given eyebrow.
-const section = (eyebrow) => {
-  const at = app.indexOf(`<Eyebrow>${eyebrow}</Eyebrow>`);
-  assert.ok(at > -1, `section missing: ${eyebrow}`);
+// The <Section> block labelled by the given heading id.
+const section = (id) => {
+  const at = app.indexOf(`aria-labelledby="${id}"`);
+  assert.ok(at > -1, `section missing: ${id}`);
   return app.slice(at, app.indexOf("</Section>", at));
 };
 
@@ -230,7 +264,7 @@ test("the page has exactly one <main id=\"main\"> and it wraps every section", (
   const open = appRaw.indexOf('<main id="main">');
   const close = appRaw.indexOf("</main>");
   assert.ok(open > -1, 'the landmark must be <main id="main">');
-  for (const tag of ["<Hero>", "</Hero>", "<Section", "</Section>"]) {
+  for (const tag of ["<Hero", "</Hero>", "<Section", "</Section>"]) {
     assert.ok(appRaw.indexOf(tag) > open, `${tag} sits before <main>`);
     assert.ok(appRaw.lastIndexOf(tag) < close, `${tag} sits after </main>`);
   }
@@ -262,36 +296,44 @@ test(".skip-link is hidden until focused and uses only --pl-* tokens", () => {
   }
 });
 
-test("Experience, Other work and Contact each carry a design-system Heading (h2)", () => {
+// One plain heading per section (Josh, 2026-12-17): no eyebrow over it, no
+// subtitle under it. The hero keeps its eyebrow.
+test("each section carries one plain design-system Heading (h2), in sync with the doc", () => {
   assert.match(appRaw, /import \{[^}]*\bHeading\b[^}]*\} from "@protolabsai\/ui\/marketing"/);
-  for (const [eyebrow, heading] of [
-    ["Experience", "Where I've worked"],
-    ["Other work", "Other work"],
-    ["Contact", "Get in touch"],
-  ]) {
-    assert.ok(section(eyebrow).includes(`<Heading>${heading}</Heading>`), `${eyebrow}: missing <Heading>${heading}</Heading>`);
-    assert.ok(portfolio.includes(`## ${eyebrow} ### ${heading}`), `${eyebrow} heading out of sync in docs/portfolio.md`);
+  for (const [id, heading] of SECTION_HEADINGS) {
+    const block = section(id);
+    assert.ok(block.includes(`<Heading id="${id}">${heading}</Heading>`), `${heading}: missing <Heading>`);
+    assert.equal(block.match(/<Heading\b/g)?.length, 1, `${heading}: one heading per section`);
+    assert.doesNotMatch(block, /<Eyebrow\b|<SectionIntro\b/, `${heading}: no eyebrow or subtitle stack`);
+    assert.ok(raw("docs/portfolio.md").includes(`\n## ${heading}`), `${heading}: out of sync in docs/portfolio.md`);
   }
+  assert.equal(appRaw.match(/<Eyebrow>/g)?.length, 1, "only the hero carries an eyebrow");
+  assert.doesNotMatch(raw("docs/portfolio.md"), /^## [^\n]*\n\s*### /m, "no subtitle heading under a section in docs/portfolio.md");
   // No hand-rolled h2: every section heading goes through the component.
   assert.doesNotMatch(appRaw, /<h2\b/);
 });
 
-test("case-study links are pl-btn anchors that name their destination", () => {
-  for (const [eyebrow, href, label] of [
-    ["Case study · Agent interfaces", "https://storybook.protolabs.studio", "Browse the components in Storybook"],
-    ["Case study · Delivery gates", "https://github.com/protoLabsAI/protoAgent", "Read the protoAgent source"],
+test("work links are external TextLinks that name their destination, in sync with the doc", () => {
+  for (const [href, label] of [
+    ["https://github.com/protoLabsAI/protoAgent", "Read the protoAgent source"],
+    ["https://storybook.protolabs.studio", "protoLabs design system in Storybook"],
+    ["https://help.fews.net/brand/visualizations", "FEWS NET's public visualization specification"],
   ]) {
-    const block = section(eyebrow);
-    const links = block.slice(block.indexOf('className="case__links"'));
-    const a = links.match(/<a\b[^>]*>/)?.[0] ?? "";
-    assert.ok(a.includes(`href="${href}"`), `${eyebrow}: wrong or missing href`);
-    assert.match(a, /className="pl-btn"/);
-    assert.match(a, /target="_blank"/);
-    assert.match(a, /rel="noreferrer noopener"/);
-    assert.ok(links.includes(`> ${label} </a>`), `${eyebrow}: button text should be "${label}"`);
-    assert.doesNotMatch(links.slice(0, links.indexOf("</p>")), /<TextLink/);
+    assert.ok(app.includes(`<TextLink href="${href}" external> ${label} </TextLink>`), `${label}: missing or altered`);
     assert.ok(portfolio.includes(`[${label}](${href})`), `${label}: out of sync in docs/portfolio.md`);
   }
+});
+
+const CHART_BODY =
+  "At FEWS NET, charts had to work on screen and in printed PDF reports. This is a small rebuild of that problem with made-up data.";
+test("the chart study says what it is", () => {
+  assert.ok(app.includes(CHART_BODY), "chart card copy missing or altered in src/App.tsx");
+  assert.ok(portfolio.includes(CHART_BODY), "chart card copy out of sync in docs/portfolio.md");
+  const chart = raw("src/craft/ChartStudy.tsx");
+  assert.match(chart, /<title id=/);
+  assert.match(chart, /<desc id=/);
+  assert.match(chart, /illustrative values/i);
+  assert.match(chart, /<Table>/, "a data table fallback");
 });
 
 test("FEWS NET and GlyphKit card links stay TextLinks", () => {
@@ -300,8 +342,8 @@ test("FEWS NET and GlyphKit card links stay TextLinks", () => {
 });
 
 test("Contact closes with the heading, the hero's availability line and a button row", () => {
-  const contact = section("Contact");
-  const h = contact.indexOf("<Heading>Get in touch</Heading>");
+  const contact = section("contact-heading");
+  const h = contact.indexOf('<Heading id="contact-heading">Contact</Heading>');
   const lead = contact.indexOf("<Lead>{AVAILABILITY}</Lead>");
   const row = contact.indexOf("<HeroActions>");
   assert.ok(h > -1 && lead > h && row > lead, "order must be heading, availability Lead, HeroActions");
@@ -338,4 +380,14 @@ test("nothing local restyles the primary button", () => {
     assert.match(a, /className="pl-btn pl-btn--primary"/);
     assert.doesNotMatch(a, /\bstyle=/);
   }
+});
+
+// ── Command palette hint ──────────────────────────────────────────────────────
+
+test("the ⌘K shortcut is mentioned once, on the palette card, not in the hero", () => {
+  assert.doesNotMatch(appRaw, /PaletteHint/);
+  const hero = appRaw.slice(appRaw.indexOf("<Hero"), appRaw.indexOf("</Hero>"));
+  assert.doesNotMatch(hero, /PaletteShortcut|⌘K/);
+  assert.equal(appRaw.match(/<PaletteShortcut \/>/g)?.length, 1);
+  assert.equal(portfolio.match(/Press ⌘K/g)?.length, 1);
 });

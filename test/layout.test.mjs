@@ -8,7 +8,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -21,6 +21,9 @@ const css = raw("src/index.css")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/@import[^;]*;/g, "");
 const app = raw("src/App.tsx");
+// Markup that renders a local class: App.tsx plus the craft components.
+const markup = [app, ...readdirSync(join(root, "src/craft")).filter((f) => f.endsWith(".tsx")).map((f) => raw(`src/craft/${f}`))].join("\n");
+const craftCss = raw("src/craft/craft.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const tokens = raw("node_modules/@protolabsai/design/dist/tokens.css");
 
 const norm = (s) => s.replace(/\s+/g, " ").trim();
@@ -82,14 +85,9 @@ test("the only literal lengths left are the sanctioned non-spacing ones", () => 
   const literals = rules.flatMap((r) =>
     r.decls.filter((d) => LITERAL_LENGTH.test(d.value)).map((d) => `${r.selector} { ${d.prop}: ${d.value} }`),
   );
-  // --portrait-radius is the sanctioned exception. The other two are sizes, not
-  // spacing (the portrait's width cap, the caption's type size), and no design
-  // token covers either.
-  assert.deepEqual(literals.sort(), [
-    ".hero-art__ring { max-width: 360px }",
-    ".specimen figcaption { font-size: 0.85rem }",
-    ":root { --portrait-radius: 28px }",
-  ]);
+  // --portrait-radius is the sanctioned exception. --page-wide is a layout
+  // size (the wide container), which no design token covers.
+  assert.deepEqual(literals.sort(), [":root { --page-wide: 1200px }", ":root { --portrait-radius: 28px }"]);
 });
 
 test("one section gap, set from tokens, drives every Section and the Hero's close", () => {
@@ -114,26 +112,25 @@ test("a Section's first and last blocks cannot widen its gap with their own marg
 
 test("the margins named on the card snap to the nearest --pl-space-* token", () => {
   assert.deepEqual(decl(".rows", "margin-top"), ["var(--pl-space-6)"]);
-  assert.deepEqual(decl(".how", "margin-top"), ["var(--pl-space-6)"]);
-  assert.deepEqual(decl(".case", "margin-top"), ["var(--pl-space-5)"]);
-  assert.deepEqual(decl(".case__links", "margin"), ["var(--pl-space-5) 0 0"]);
   assert.deepEqual(decl(".hero-availability", "margin"), ["var(--pl-space-5) 0 0"]);
+  assert.deepEqual(decl(".other-work", "margin"), ["var(--pl-space-5) 0 0"]);
+  assert.deepEqual(decl(".bento", "margin-top"), ["var(--pl-space-6)"]);
 });
 
-test("the unused .earlier, .case__facts and .case__after rules are gone, and nothing uses them", () => {
-  for (const cls of ["earlier", "case__facts", "case__after"]) {
+test("retired rules (.earlier, case studies, How I work, the hero portrait) are gone, and nothing uses them", () => {
+  for (const cls of ["earlier", "case__facts", "case__after", "case__links", "specimen", "hero-art__ring", "hero-portrait", "hero-line"]) {
     assert.ok(!new RegExp(`\\.${cls}(?![\\w-])`).test(css), `.${cls} is still in src/index.css`);
     assert.ok(!new RegExp(`["\\s]${cls}["\\s]`).test(app), `${cls} is used in src/App.tsx`);
   }
 });
 
-test("every local class index.css styles is one src/App.tsx renders", () => {
+test("every local class index.css styles is one the page renders", () => {
   const local = new Set(
     rules.flatMap((r) => [...r.selector.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1])).filter((c) => !c.startsWith("pl-")),
   );
   assert.ok(local.size > 0);
   for (const cls of local) {
-    assert.ok(new RegExp(`className="[^"]*\\b${cls}\\b[^"]*"`).test(app), `.${cls} is styled but never rendered`);
+    assert.ok(new RegExp(`className="[^"]*\\b${cls}\\b[^"]*"`).test(markup), `.${cls} is styled but never rendered`);
   }
 });
 
@@ -153,5 +150,68 @@ test("the skip-link rule is intact", () => {
 
 test("the --portrait-radius exception is unchanged and still drives the portrait", () => {
   assert.deepEqual(decl(":root", "--portrait-radius"), ["28px"]);
-  assert.deepEqual(decl(".hero-portrait", "border-radius"), ["var(--portrait-radius)"]);
+  assert.deepEqual(decl(".contact__portrait", "border-radius"), ["var(--portrait-radius)"]);
+});
+
+// ── src/craft/craft.css: the site-local craft stylesheet (proposed PROTO.md
+// amendment). Tokens only for colour, space, radius, type and motion.
+test("craft.css uses no raw colours and only --pl-* tokens", () => {
+  assert.doesNotMatch(craftCss, /#[0-9a-f]{3,8}\b/i, "raw hex");
+  assert.doesNotMatch(craftCss, /\b(rgb|hsl|oklch|oklab|lab|lch)a?\(/, "raw colour function");
+  for (const v of craftCss.match(/var\(\s*--[\w-]+/g) ?? []) {
+    assert.match(v, /var\(\s*--(pl-|series|dash)/, `non-DS token: ${v}`);
+  }
+  // No local token file: craft.css only consumes custom properties, apart from
+  // the two per-series hooks the chart maps onto DS tokens.
+  const defined = [...craftCss.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(defined)].sort(), ["--dash", "--series"]);
+});
+
+test("craft.css takes motion durations from --pl-motion-* tokens and honours reduced motion", () => {
+  for (const m of craftCss.matchAll(/(?:animation|transition)\s*:([^;]+);/g)) {
+    assert.doesNotMatch(m[1], /\d+m?s\b/, `literal duration: ${m[1].trim()}`);
+  }
+  assert.match(craftCss, /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+test("craft.css spacing comes from --pl-space-* tokens", () => {
+  const offenders = [];
+  for (const [, sel, body] of craftCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const d of body.split(";").map((x) => x.trim()).filter(Boolean)) {
+      const i = d.indexOf(":");
+      const prop = d.slice(0, i).trim();
+      const value = norm(d.slice(i + 1));
+      if (!SPACING_PROP.test(prop)) continue;
+      const rest = value
+        .replace(/var\(--pl-space-[0-9_]+\)/g, "")
+        .replace(/calc|[()+*\-/\s]|\b(?:0|1|2|auto|none|100%)\b/g, "")
+        .replace(/-?1px/g, "");
+      if (rest !== "") offenders.push(`${norm(sel)} { ${prop}: ${value} }`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
+// ── Pass 2 (2026-12-17): replay slots, the section entrance, the bento.
+test("the replay draws upcoming steps as inert placeholders instead of a sizing ghost", () => {
+  const replay = raw("src/craft/RunReplay.tsx");
+  assert.doesNotMatch(replay, /GHOST|rr__ghost/, "the ghost is retired");
+  assert.match(replay, /className="rr-slot" aria-hidden inert/);
+  assert.match(craftCss, /\.rr-slot\s*\{/);
+});
+
+test("the section entrance runs once, is skipped under reduced motion, and is undone by CSS there too", () => {
+  const reveal = raw("src/craft/reveal.ts");
+  assert.match(reveal, /prefers-reduced-motion: reduce/);
+  assert.match(reveal, /io\.unobserve/, "each section reveals once");
+  const reduced = craftCss.slice(craftCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.reveal/);
+});
+
+test("the bento is a 12-column grid and every cell is placed", () => {
+  assert.match(css, /grid-template-columns: repeat\(12, minmax\(0, 1fr\)\)/);
+  const spans = [".bento__tile--theme", ".bento__tile--palette", ".bento__tile--chart", ".bento__links"].map(
+    (sel) => Number(decl(sel, "grid-column")[0]?.match(/span (\d+)/)?.[1]),
+  );
+  assert.deepEqual(spans, [7, 5, 8, 4], "two full rows of 12");
 });

@@ -1,0 +1,24 @@
+/* Geist and Geist Mono, the faces --pl-font-sans and --pl-font-mono name.
+ * The design system names them but doesn't ship the files, so the site
+ * self-hosts the variable builds from the `geist` package (SIL OFL 1.1,
+ * public/fonts/OFL.txt), subset to Latin. `pnpm fonts:sync` writes them to
+ * public/fonts/; the unicode-range below is the subset's range;
+ * index.html preloads the sans face, which the display headline is set in.
+ * One variable file per family covers every weight the page uses.
+ * font-display: swap, so text is never invisible while a face loads. */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2190-2199, U+2212, U+2215, U+2318, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2190-2199, U+2212, U+2215, U+2318, U+FEFF, U+FFFD;
+}

@@ -54,56 +54,49 @@
   transform: none;
 }
 
-/* ── Hero: copy left, portrait right ─────────────────────────────────────────── */
+/* ── Wide container: the hero, the bento and the craft log need more than the
+   reading measure. A layout size; the design system has no container token. */
+:root {
+  --page-wide: 1200px;
+}
+.page-wide {
+  max-width: var(--page-wide);
+}
+
+/* ── Hero: headline and copy left, the run replay right from the top ─────────
+   One column below 960px (headline, copy, then the replay). From 960px the
+   replay starts level with the eyebrow, so the headline and the first steps of
+   the run share the first screen. */
+.pl-hero {
+  padding-top: calc(var(--pl-space-12) + var(--pl-space-8));
+}
+.hero-head {
+  margin-bottom: calc(var(--pl-space-8) + var(--pl-space-4));
+}
 .hero-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--pl-space-8) + var(--pl-space-2));
-  align-items: center;
+  align-items: start;
 }
-@media (min-width: 820px) {
+@media (min-width: 960px) {
   .hero-grid {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--pl-space-12);
+  }
+  .hero-head {
+    margin-bottom: var(--pl-space-8);
   }
 }
-/* Keeps each tagline sentence intact when the hero column is too narrow for
-   both — the break lands between sentences instead of inside one. Still wraps
-   internally if a single sentence genuinely can't fit. */
-.hero-line {
-  display: inline-block;
-}
-
+/* Source order on mobile: copy first (the H1 leads it), so the H1 and actions
+   land on the first screen; the replay follows. */
 .hero-art {
-  display: flex;
-  justify-content: center;
-  /* Source order on mobile: copy first, so the H1 and actions land on the first
-     screen; the portrait follows. */
-}
-@media (min-width: 820px) {
-  .hero-art {
-    justify-content: flex-end;
-  }
-}
-.hero-art__ring {
-  width: 100%;
-  max-width: 360px;
-}
-.hero-portrait {
-  display: block;
-  width: 100%;
-  /* height: auto, or the img's height attribute pins it at 460px and beats
-     aspect-ratio, stretching the portrait tall on narrow columns. */
-  height: auto;
-  aspect-ratio: 1 / 1; /* true square — matches the 460×460 avatar, no crop */
-  object-fit: cover;
-  /* Deliberately much rounder than --pl-radius (a UI-chrome value): this is a
-     portrait, not a control. Named rather than inlined so it reads as a choice. */
-  border-radius: var(--portrait-radius);
-  border: var(--pl-border-width) solid var(--pl-color-border);
+  min-width: 0;
 }
 
-:root {
-  --portrait-radius: 28px;
+/* ── Section head: a hairline rule over one plain heading. ───────────────────── */
+.section-head {
+  padding-top: var(--pl-space-4);
 }
 
 /* The roles line under the hero buttons. SectionIntro's own bottom margin is
@@ -116,49 +109,95 @@
 .rows {
   margin-top: var(--pl-space-6);
 }
-
-/* ── "How I work": four steps side by side once there's room ─────────────────── */
-.how {
-  margin-top: var(--pl-space-6);
-}
-@media (min-width: 820px) {
-  .how {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* ── Case studies: copy beside its evidence, stacked on narrow screens ───────── */
-.case {
-  margin-top: var(--pl-space-5);
-  align-items: start;
-}
-.case__links {
+.other-work {
   margin: var(--pl-space-5) 0 0;
 }
-.case__card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pl-space-2);
+
+/* ── Contact: a small portrait beside the closing call to action ─────────────── */
+.contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pl-space-6);
+  align-items: start;
 }
-.case__card-head h3 {
-  margin: 0;
+@media (min-width: 640px) {
+  .contact {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
 }
-.case__card-body {
-  margin: var(--pl-space-3) 0;
+.contact__portrait {
+  display: block;
+  width: calc(var(--pl-space-12) * 2);
+  /* height: auto, or the img's height attribute pins it at 460px and beats
+     aspect-ratio. */
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  /* Deliberately much rounder than --pl-radius (a UI-chrome value): this is a
+     portrait, not a control. Named rather than inlined so it reads as a choice. */
+  border-radius: var(--portrait-radius);
+  border: var(--pl-border-width) solid var(--pl-color-border);
 }
 
-/* The workflow specimen: a ToolCard stack with a caption under it. */
-.specimen {
-  margin: 0;
-  min-width: 0;
+:root {
+  --portrait-radius: 28px;
 }
-.specimen figcaption {
-  margin-top: var(--pl-space-3);
-  font-size: 0.85rem;
+
+/* The note under the run replay. */
+.hero-note {
+  margin: var(--pl-space-4) 0 0;
+  font-size: var(--pl-font-base-size);
   color: var(--pl-color-fg-muted);
 }
-.specimen__note {
+
+/* ── Selected work: a 12-column bento of live pieces ─────────────────────────
+   Row one: theme study (7) and command palette (5). Row two: chart study (8)
+   and the link tiles (4), which stretch to the chart's height. Cells in a row
+   share its height and each fills it (the palette preview and the link tiles
+   grow), so no cell carries empty space. One column below 900px. */
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pl-space-4);
+  margin-top: var(--pl-space-6);
+}
+@media (min-width: 900px) {
+  .bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .bento__tile--theme {
+    grid-column: span 7;
+  }
+  .bento__tile--palette {
+    grid-column: span 5;
+  }
+  .bento__tile--chart {
+    grid-column: span 8;
+  }
+  .bento__links {
+    grid-column: span 4;
+  }
+}
+.bento__tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--pl-space-6);
+}
+.bento__tile h3 {
   margin: 0;
+}
+.bento__body {
+  margin: var(--pl-space-2) 0 var(--pl-space-4);
+  color: var(--pl-color-fg-muted);
+}
+.bento__links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pl-space-4);
+  min-width: 0;
+}
+.palette-preview {
+  flex: 1 1 0;
+  margin-bottom: var(--pl-space-4);
 }

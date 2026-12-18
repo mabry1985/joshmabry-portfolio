@@ -1,0 +1,685 @@
+/* Craft pieces (src/craft/*). The one site-local stylesheet beyond index.css's
+ * layout, allowed for this prototype by the proposed PROTO.md §3/§4 amendment.
+ *
+ * Rules: every color, space, radius, type and motion value is a --pl-* token
+ * from @protolabsai/design. No hex, no colour functions, no local token file.
+ * Geometry that is not on a token scale is built from tokens with calc(). */
+
+/* ── Shared ──────────────────────────────────────────────────────────────────── */
+
+/* Visually hidden, still read and still focusable. The design system has no
+   screen-reader-only utility (upstream candidate). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The design system's focus ring covers a and button only; inputs here get
+   the same ring. */
+.rr input[type="range"]:focus-visible,
+.cs input[type="range"]:focus-visible,
+.cs summary:focus-visible {
+  outline: var(--pl-border-width) solid var(--pl-color-fg);
+  outline-offset: calc(var(--pl-space-1) / 2);
+  border-radius: var(--pl-radius);
+}
+
+.rr input[type="range"],
+.cs input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--pl-color-accent);
+}
+
+/* ── Identity: type, ground, accent ──────────────────────────────────────────
+   The design system has a body size, three weights and a heading line height,
+   but no display scale and no tracking tokens (upstream candidates). Display
+   sizes here are multiples of --pl-font-base-size, clamped between a phone and
+   a wide desktop; tracking is in em, so it scales with the size it tightens.
+
+   Hierarchy, top down: the headline (display), section headings, tile and
+   entry titles, body, mono labels. */
+
+.pl-hero .hero-title {
+  margin: 0;
+  font-size: clamp(calc(var(--pl-font-base-size) * 2.75), 7.2vw, calc(var(--pl-font-base-size) * 7));
+  font-weight: var(--pl-font-weight-semibold);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+/* Beside the replay the headline sets to its column (5 of 12): the longest
+   word, "interfaces", still fits on one line at the top of the clamp. */
+@media (min-width: 960px) {
+  .pl-hero .hero-title {
+    font-size: clamp(calc(var(--pl-font-base-size) * 2.75), 4.7vw, calc(var(--pl-font-base-size) * 4.25));
+    line-height: 1;
+  }
+}
+.pl-lead {
+  text-wrap: pretty;
+}
+.hero .pl-lead {
+  font-size: calc(var(--pl-font-base-size) * 1.25);
+}
+.section-head .pl-heading,
+.contact .pl-heading {
+  margin: 0;
+  font-size: clamp(calc(var(--pl-font-base-size) * 2), 3.6vw, calc(var(--pl-font-base-size) * 3.5));
+  font-weight: var(--pl-font-weight-medium);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.section-head {
+  border-top: var(--pl-border-width) solid var(--pl-color-border);
+}
+.bento__tile h3,
+.cl__title {
+  font-size: calc(var(--pl-font-base-size) * 1.4);
+  font-weight: var(--pl-font-weight-medium);
+  letter-spacing: -0.02em;
+}
+
+/* Selected text takes the accent: the one place the accent fills a ground. */
+::selection {
+  background: var(--pl-color-accent);
+  color: var(--pl-color-fg-on-accent);
+}
+
+/* The drafting grid: one ground for the hero, the palette preview and every
+   craft-log stage, so the live pieces read as specimens on one canvas. Lines
+   are the border token; cells are on the spacing scale. */
+.hero,
+.palette-preview,
+.cl__stage {
+  background-image:
+    linear-gradient(to right, var(--pl-color-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pl-color-border) 1px, transparent 1px);
+  background-size: var(--pl-space-6) var(--pl-space-6);
+}
+
+/* The hero's accent moment. The grid runs wide behind the headline and fades
+   out; behind the run replay a second grid, drawn in the accent, comes up
+   through it, so the eye lands on the live piece. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  background-size: var(--pl-space-12) var(--pl-space-12);
+  background-position: center top;
+}
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--pl-color-bg);
+}
+/* ::before masks the neutral grid (on .hero itself) by covering it with the
+   ground where it should fade. */
+.hero::before {
+  mask-image: radial-gradient(ellipse 90% 85% at 40% 0%, transparent 20%, var(--pl-color-fg) 75%);
+}
+.hero::after {
+  background-color: transparent;
+  background-image:
+    linear-gradient(to right, var(--pl-color-accent) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pl-color-accent) 1px, transparent 1px);
+  background-size: var(--pl-space-12) var(--pl-space-12);
+  background-position: center top;
+  opacity: 0.7;
+  mask-image: radial-gradient(ellipse 40% 40% at 50% 78%, var(--pl-color-fg), transparent);
+}
+@media (min-width: 960px) {
+  .hero::after {
+    mask-image: radial-gradient(ellipse 32% 42% at 68% 50%, var(--pl-color-fg) 30%, transparent);
+  }
+}
+
+/* ── Section entrance (src/craft/reveal.ts) ──────────────────────────────────
+   Once per section, opacity and transform only. Never under reduced motion:
+   the script doesn't add the class, and this rule backs it up. */
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--pl-space-6));
+  transition:
+    opacity var(--pl-motion-theme) var(--pl-motion-ease),
+    transform var(--pl-motion-theme) var(--pl-motion-ease);
+}
+.reveal.reveal--in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Run replay ──────────────────────────────────────────────────────────────── */
+
+.rr {
+  margin: 0;
+  padding: var(--pl-space-4);
+  background: var(--pl-color-bg-inset);
+  border: var(--pl-border-width) solid var(--pl-color-border);
+  border-radius: var(--pl-radius);
+}
+.rr__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pl-space-3);
+}
+.rr__title {
+  font-family: var(--pl-font-mono);
+  font-size: var(--pl-font-base-size);
+  color: var(--pl-color-fg-muted);
+}
+
+/* The stage draws the whole run (upcoming steps as placeholders), so its
+   height is fixed for a run. The height is measured and set inline; it eases
+   only when a scenario switch changes the run's length. */
+.rr__stage {
+  margin-top: var(--pl-space-4);
+  overflow: hidden;
+  transition: height var(--pl-motion-base) var(--pl-motion-ease);
+}
+
+/* A step not reached yet: its slot, dashed and dimmed, the name a bar. */
+.rr-slot {
+  opacity: 0.6;
+}
+.rr-slot .pl-toolcard {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--pl-color-border-strong);
+}
+.rr-slot .pl-toolcard__status {
+  visibility: hidden;
+}
+.rr-slot__name {
+  color: transparent;
+  background: var(--pl-color-bg-subtle);
+  border-radius: var(--pl-radius);
+}
+
+/* Progress along the top edge of the figure, in the accent. */
+.rr {
+  position: relative;
+  overflow: hidden;
+}
+.rr__progress {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(var(--pl-space-1) * 3 / 4);
+  background: var(--pl-color-border);
+}
+.rr__progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--pl-color-accent);
+  transform-origin: left center;
+  transition: transform var(--pl-motion-theme) var(--pl-motion-ease);
+}
+
+/* A new card fades up one spacing step. Status changes don't move anything;
+   the changed card's border takes the accent so the eye finds it. */
+.rr-card {
+  animation: rr-enter var(--pl-motion-base) var(--pl-motion-ease) both;
+  transition: border-color var(--pl-motion-base) var(--pl-motion-ease);
+}
+.rr .rr-card--changed {
+  border-color: var(--pl-color-accent);
+}
+@keyframes rr-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--pl-space-1));
+  }
+}
+/* Paused means paused: running spinners stop with the playback. */
+.rr--paused .pl-toolcard__spin {
+  animation-play-state: paused;
+}
+.rr-flag {
+  margin-left: var(--pl-space-2);
+}
+/* The badge is a few pixels taller than the name's line; without its block
+   padding it fits inside the line, so a flagged row is exactly as tall as the
+   rest and the stage never grows mid-run. */
+.rr-flag .pl-badge {
+  padding-block: 0;
+}
+
+/* Two caption lines reserved, so a longer step doesn't push the controls. */
+.rr__status {
+  min-height: calc(var(--pl-space-8) + var(--pl-space-4));
+  margin: var(--pl-space-4) 0 var(--pl-space-2);
+  font-size: var(--pl-font-base-size);
+  color: var(--pl-color-fg);
+}
+.rr__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pl-space-2);
+}
+.rr__controls [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.rr__scrub {
+  flex: 1 1 calc(var(--pl-space-12) * 2);
+  display: flex;
+  align-items: center;
+}
+.rr__count {
+  font-family: var(--pl-font-mono);
+  font-size: var(--pl-font-base-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--pl-color-fg-muted);
+}
+.rr__caption {
+  margin-top: var(--pl-space-3);
+  font-size: var(--pl-font-base-size);
+  color: var(--pl-color-fg-muted);
+}
+
+/* ── Command palette preview: the real palette, inline and inert, on the
+   drafting grid. The frame's size is set by the bento row (it grows into the
+   space the theme study leaves), with a floor; the palette inside is clipped
+   and fades at the bottom edge rather than pushing the cell taller. ─────────── */
+.palette-preview {
+  position: relative;
+  min-height: calc(var(--pl-space-12) * 3);
+  padding: var(--pl-space-4);
+  overflow: hidden;
+  cursor: pointer;
+  background-color: var(--pl-color-bg-inset);
+  border: var(--pl-border-width) solid var(--pl-color-border);
+  border-radius: var(--pl-radius);
+  mask-image: linear-gradient(to bottom, var(--pl-color-fg) 65%, transparent);
+  transition: border-color var(--pl-motion-fast) var(--pl-motion-ease);
+}
+.palette-preview:hover {
+  border-color: var(--pl-color-border-strong);
+}
+.palette-preview__inner {
+  position: absolute;
+  inset: var(--pl-space-4) var(--pl-space-4) auto;
+}
+.palette-open {
+  align-self: flex-start;
+}
+
+/* ── Link tiles (Links): one card per destination. The TextLink's ::after
+   covers the card, so the whole tile is the link; the ring follows it. ─────── */
+.bento__links-title {
+  margin: 0;
+  font-family: var(--pl-font-mono);
+  font-size: calc(var(--pl-font-base-size) * 0.8);
+  font-weight: var(--pl-font-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pl-color-fg-muted);
+}
+/* Two classes: craft.css loads before the design system's styles, and the
+   tile's padding has to beat .pl-card's. */
+.bento__links .link-tile {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--pl-space-4);
+  padding: var(--pl-space-5);
+  transition: border-color var(--pl-motion-fast) var(--pl-motion-ease);
+}
+.link-tile:hover {
+  border-color: var(--pl-color-border-strong);
+}
+.link-tile__host {
+  font-family: var(--pl-font-mono);
+  font-size: calc(var(--pl-font-base-size) * 0.85);
+  color: var(--pl-color-fg-muted);
+}
+.link-tile__note {
+  margin: var(--pl-space-1) 0 0;
+  color: var(--pl-color-fg-muted);
+}
+.link-tile .pl-link {
+  font-size: calc(var(--pl-font-base-size) * 1.2);
+  line-height: var(--pl-font-line-height-heading);
+  letter-spacing: -0.01em;
+}
+.link-tile .pl-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--pl-radius);
+}
+.link-tile .pl-link:focus-visible {
+  outline: none;
+}
+.link-tile .pl-link:focus-visible::after {
+  outline: var(--pl-border-width) solid var(--pl-color-fg);
+  outline-offset: calc(var(--pl-space-1) / 2);
+}
+
+/* ── Theme study ─────────────────────────────────────────────────────────────── */
+
+.ts__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pl-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ts__preset {
+  position: relative;
+}
+.ts__preset input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.ts__name {
+  display: inline-block;
+  padding: var(--pl-space-1) var(--pl-space-3);
+  font-size: var(--pl-font-base-size);
+  color: var(--pl-color-fg-muted);
+  background: var(--pl-color-bg);
+  border: var(--pl-border-width) solid var(--pl-color-border-strong);
+  border-radius: var(--pl-radius);
+  transition:
+    color var(--pl-motion-fast) var(--pl-motion-ease),
+    border-color var(--pl-motion-fast) var(--pl-motion-ease);
+}
+.ts__preset input:checked + .ts__name {
+  color: var(--pl-color-fg);
+  border-color: var(--pl-color-accent);
+  box-shadow: inset 0 0 0 var(--pl-border-width) var(--pl-color-accent);
+}
+.ts__preset input:focus-visible + .ts__name {
+  outline: var(--pl-border-width) solid var(--pl-color-fg);
+  outline-offset: calc(var(--pl-space-1) / 2);
+}
+.ts__swatches {
+  display: flex;
+  gap: var(--pl-space-1);
+  margin-top: var(--pl-space-4);
+}
+.ts__swatch {
+  flex: 1;
+  height: var(--pl-space-12);
+  border: var(--pl-border-width) solid var(--pl-color-border-strong);
+  border-radius: var(--pl-radius);
+  transition: background-color var(--pl-motion-theme) var(--pl-motion-ease);
+}
+.ts__readout {
+  display: grid;
+  gap: var(--pl-space-1);
+  margin: var(--pl-space-3) 0 0;
+  font-size: var(--pl-font-base-size);
+}
+.ts__pair {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--pl-space-3);
+}
+.ts__pair dt {
+  color: var(--pl-color-fg-muted);
+}
+.ts__pair dd {
+  margin: 0;
+  font-family: var(--pl-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ts__level {
+  color: var(--pl-color-fg-muted);
+}
+
+/* ── Chart study ─────────────────────────────────────────────────────────────── */
+
+.cs [data-series="1"] {
+  --series: var(--pl-color-chart-series1);
+  --dash: none;
+}
+.cs [data-series="2"] {
+  --series: var(--pl-color-chart-series3);
+  --dash: 6 4;
+}
+.cs [data-series="3"] {
+  --series: var(--pl-color-chart-series5);
+  --dash: 2 3;
+}
+.cs__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pl-space-2) var(--pl-space-4);
+  margin: var(--pl-space-3) 0 var(--pl-space-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--pl-font-base-size);
+  color: var(--pl-color-fg-muted);
+}
+.cs__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pl-space-2);
+}
+.cs__box {
+  min-width: 0;
+  margin-top: var(--pl-space-2);
+}
+.cs__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.cs__grid line {
+  stroke: var(--pl-color-chart-grid);
+}
+.cs__grid text {
+  fill: var(--pl-color-chart-axis);
+  font-size: calc(var(--pl-font-base-size) - var(--pl-space-1) / 2);
+  font-variant-numeric: tabular-nums;
+}
+.cs__cross {
+  stroke: var(--pl-color-border-strong);
+}
+.cs__cross--on {
+  stroke: var(--pl-color-fg-muted);
+}
+.cs__line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+/* A ring of the card's surface around each marker separates overlaps. */
+.cs__marker {
+  fill: var(--series);
+  stroke: var(--pl-color-bg-raised);
+  stroke-width: 2;
+}
+.cs__label {
+  fill: var(--pl-color-fg);
+  font-size: var(--pl-font-base-size);
+}
+.cs__value {
+  display: none;
+}
+.cs__inspect {
+  display: grid;
+  gap: var(--pl-space-2);
+  margin-top: var(--pl-space-3);
+  font-size: var(--pl-font-base-size);
+}
+.cs__readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pl-space-1) var(--pl-space-4);
+  font-family: var(--pl-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--pl-color-fg-muted);
+}
+.cs__readout strong {
+  color: var(--pl-color-fg);
+  font-weight: var(--pl-font-weight-medium);
+}
+.cs__table {
+  margin-top: var(--pl-space-3);
+  font-size: var(--pl-font-base-size);
+}
+.cs__table summary {
+  cursor: pointer;
+  color: var(--pl-color-fg-muted);
+}
+.cs__table[open] summary {
+  margin-bottom: var(--pl-space-2);
+}
+
+/* Print treatment: one ink, a dash and a marker shape per series, direct
+   labels with end values, no legend, nothing interactive. The toggle shows it;
+   @media print below applies it when the page is printed. */
+.cs--print .cs__legend {
+  display: none;
+}
+.cs--print .cs__line {
+  stroke: var(--pl-color-fg);
+  stroke-dasharray: var(--dash);
+  stroke-width: 1.5;
+}
+.cs--print .cs__marker {
+  fill: var(--pl-color-bg-raised);
+  stroke: var(--pl-color-fg);
+  stroke-width: 1.5;
+}
+.cs--print .cs__grid line {
+  stroke: var(--pl-color-border-strong);
+}
+.cs--print .cs__grid text {
+  fill: var(--pl-color-fg);
+}
+.cs--print .cs__value {
+  display: inline;
+}
+
+@media print {
+  .cs__legend,
+  .cs__bar,
+  .cs__inspect,
+  .cs__cross,
+  .rr__controls,
+  .rr__bar {
+    display: none;
+  }
+  .cs__line {
+    stroke: var(--pl-color-fg);
+    stroke-dasharray: var(--dash);
+    stroke-width: 1.5;
+  }
+  .cs__marker {
+    fill: var(--pl-color-bg-raised);
+    stroke: var(--pl-color-fg);
+    stroke-width: 1.5;
+  }
+  .cs__value {
+    display: inline;
+  }
+}
+
+/* ── Craft log ───────────────────────────────────────────────────────────────
+   Sentence left, stage right: on desktop the stage takes 7 of 12 columns, so
+   each demo has more room than its sentence. */
+
+.cl {
+  margin: var(--pl-space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cl__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pl-space-5);
+  padding: var(--pl-space-8) 0;
+  border-top: var(--pl-border-width) solid var(--pl-color-border);
+}
+.cl__entry:first-child {
+  border-top: 0;
+  padding-top: var(--pl-space-4);
+}
+@media (min-width: 820px) {
+  .cl__entry {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--pl-space-12);
+    align-items: center;
+  }
+}
+.cl__title {
+  margin: 0 0 var(--pl-space-3);
+}
+.cl__why {
+  margin: 0;
+  max-width: 46ch;
+  font-size: calc(var(--pl-font-base-size) * 1.1);
+  color: var(--pl-color-fg-muted);
+}
+/* The stage: the drafting grid, sized to its specimen. No floor: the stage is
+   the demo plus one padding step, and the demo takes the stage's full width. */
+.cl__stage {
+  display: grid;
+  align-items: center;
+  padding: var(--pl-space-6);
+  background-color: var(--pl-color-bg-inset);
+  border: var(--pl-border-width) solid var(--pl-color-border);
+  border-radius: var(--pl-radius);
+}
+.cl__demo {
+  display: grid;
+  gap: var(--pl-space-4);
+  justify-items: start;
+  align-content: start;
+  width: 100%;
+}
+.cl__demo > .pl-toolcard-list {
+  width: 100%;
+}
+.cl__demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pl-space-4);
+}
+.cl__code {
+  font-family: var(--pl-font-mono);
+  font-size: var(--pl-font-base-size);
+}
+/* The preview switch: same cards, no entrance movement. */
+.cl__demo--reduce .rr-card {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-card {
+    animation: none;
+  }
+  .reveal,
+  .reveal.reveal--in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

@@ -30,7 +30,7 @@ jobs:
   deploy:
     name: Build & deploy
     runs-on: ubuntu-latest
-    if: github.repository == 'protoLabsAI/joshmabry-portfolio'
+    if: github.repository == 'mabry1985/joshmabry-portfolio'
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

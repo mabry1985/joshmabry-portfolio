@@ -17,6 +17,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = resolve(root, "public/og-image.png");
 const PORTRAIT = resolve(root, "public/josh.png");
 const DESIGN = resolve(root, "node_modules/@protolabsai/design");
+const FONTS = resolve(root, "public/fonts");
 
 export const WIDTH = 1200;
 export const HEIGHT = 630;
@@ -36,14 +37,21 @@ const CHROME =
 // The card's HTML. Everything it needs is inlined (design CSS, portrait as a
 // data URI), so it renders from a string with no network or file access.
 export async function buildHtml() {
-  const [tokens, base, portrait] = await Promise.all([
+  const [tokens, base, portrait, sans, mono] = await Promise.all([
     readFile(resolve(DESIGN, "dist/tokens.css"), "utf8"),
     readFile(resolve(DESIGN, "css/base.css"), "utf8"),
     readFile(PORTRAIT),
+    readFile(resolve(FONTS, "Geist-Variable.woff2")),
+    readFile(resolve(FONTS, "GeistMono-Variable.woff2")),
   ]);
   const portraitSrc = `data:image/png;base64,${portrait.toString("base64")}`;
+  // The site's self-hosted Geist faces, inlined so the card matches the page.
+  const face = (family, buf) =>
+    `@font-face { font-family: "${family}"; src: url(data:font/woff2;base64,${buf.toString("base64")}) format("woff2"); font-weight: 100 900; }`;
+  const fonts = face("Geist", sans) + face("Geist Mono", mono);
 
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<style>${fonts}</style>
 <style>${tokens}</style>
 <style>${base}</style>
 <style>
@@ -72,8 +80,8 @@ export async function buildHtml() {
     letter-spacing: -0.01em;
   }
   h1 {
-    font-size: 58px;
-    letter-spacing: -0.025em;
+    font-size: 64px;
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
   .site {
@@ -96,7 +104,7 @@ export async function buildHtml() {
   <div class="copy">
     <div>
       <p class="name">Josh Mabry</p>
-      <h1>I build agent systems and <span class="pl-gradient-text">the interfaces</span> people run them through.</h1>
+      <h1>I build <span class="pl-gradient-text">interfaces</span> and the systems behind them.</h1>
     </div>
     <p class="site">joshmabry.dev</p>
   </div>

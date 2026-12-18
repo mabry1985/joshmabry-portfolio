@@ -17,7 +17,7 @@ const raw = (p) => readFileSync(join(root, p), "utf8");
 const norm = (s) => s.replace(/\s+/g, " ");
 
 const OG_URL = "https://joshmabry.dev/og-image.png";
-const HEADLINE = "I build agent systems and the interfaces people run them through.";
+const HEADLINE = "I build interfaces and the systems behind them.";
 
 const indexHtml = raw("index.html");
 const script = raw("scripts/build-og.mjs");

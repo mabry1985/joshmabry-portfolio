@@ -1,0 +1,50 @@
+name: CI
+
+# Independently verifies the build on every pull request (and on push to main),
+# so a PR is gated by GitHub Actions rather than trusting an agent's local gate
+# run. Deploy lives in deploy.yml; this workflow never deploys.
+#
+# main -> verify the merged state
+# PRs  -> verify the proposed change before it can merge
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Typecheck & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Gate (typecheck + build)
+        run: pnpm gate
+
+      - name: Copy guardrail tests
+        run: pnpm test

@@ -1,0 +1,164 @@
+/* Brand design system: tokens + the base element layer, then the component
+ * styles (pl-* classes over the tokens). Same two imports protolabs.studio's
+ * frontend uses, so this site tracks the brand instead of re-deriving it.
+ *
+ * This used to import `@protolabsai/design/css/tokens` (custom properties only)
+ * and then hand-roll the element resets below it. `@protolabsai/design/css` is
+ * tokens + base, so the box-sizing/margin/body rules that were duplicated here
+ * now come from the package — along with the link, focus-ring, heading-weight
+ * and prefers-reduced-motion defaults this file never had.
+ */
+@import "@protolabsai/design/css";
+@import "@protolabsai/ui/styles.css";
+
+#root {
+  margin: 0;
+}
+
+/* ── Section rhythm: one vertical gap for the whole page ─────────────────────
+   Every Section pads its top and bottom by --section-gap, so two neighbours sit
+   two of them apart. The Hero closes on the same value, so the first Section
+   gets the gap the rest do. The spacing scale tops out at --pl-space-12, hence
+   the sum. The first and last blocks inside a Section's Container give up their
+   outer margin, so the gap is the same whatever a section opens or closes on. */
+:root {
+  --section-gap: calc(var(--pl-space-12) + var(--pl-space-4));
+}
+.pl-section {
+  padding-block: var(--section-gap);
+}
+.pl-hero {
+  padding-bottom: var(--section-gap);
+}
+.pl-section > .pl-container > :first-child {
+  margin-top: 0;
+}
+.pl-section > .pl-container > :last-child {
+  margin-bottom: 0;
+}
+
+/* ── Skip link: the first focusable element, off-screen until it takes focus ──
+   The design system has no skip-link component or screen-reader-only class, so
+   this is the one local rule for it. The link itself is a pl-btn and the focus
+   ring is the design system's :focus-visible outline; this rule only parks it
+   above the viewport and gives it an opaque ground when it drops in. */
+.skip-link {
+  position: absolute;
+  top: var(--pl-space-3);
+  left: var(--pl-space-3);
+  z-index: 1;
+  background: var(--pl-color-bg);
+  transform: translateY(calc(-100% - var(--pl-space-12)));
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* ── Hero: copy left, portrait right ─────────────────────────────────────────── */
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: calc(var(--pl-space-8) + var(--pl-space-2));
+  align-items: center;
+}
+@media (min-width: 820px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+/* Keeps each tagline sentence intact when the hero column is too narrow for
+   both — the break lands between sentences instead of inside one. Still wraps
+   internally if a single sentence genuinely can't fit. */
+.hero-line {
+  display: inline-block;
+}
+
+.hero-art {
+  display: flex;
+  justify-content: center;
+  /* Source order on mobile: copy first, so the H1 and actions land on the first
+     screen; the portrait follows. */
+}
+@media (min-width: 820px) {
+  .hero-art {
+    justify-content: flex-end;
+  }
+}
+.hero-art__ring {
+  width: 100%;
+  max-width: 360px;
+}
+.hero-portrait {
+  display: block;
+  width: 100%;
+  /* height: auto, or the img's height attribute pins it at 460px and beats
+     aspect-ratio, stretching the portrait tall on narrow columns. */
+  height: auto;
+  aspect-ratio: 1 / 1; /* true square — matches the 460×460 avatar, no crop */
+  object-fit: cover;
+  /* Deliberately much rounder than --pl-radius (a UI-chrome value): this is a
+     portrait, not a control. Named rather than inlined so it reads as a choice. */
+  border-radius: var(--portrait-radius);
+  border: var(--pl-border-width) solid var(--pl-color-border);
+}
+
+:root {
+  --portrait-radius: 28px;
+}
+
+/* The roles line under the hero buttons. SectionIntro's own bottom margin is
+   for opening a section; here it closes the hero copy. */
+.hero-availability {
+  margin: var(--pl-space-5) 0 0;
+}
+
+/* Breathing room: gap below a section's heading before its rows. */
+.rows {
+  margin-top: var(--pl-space-6);
+}
+
+/* ── "How I work": four steps side by side once there's room ─────────────────── */
+.how {
+  margin-top: var(--pl-space-6);
+}
+@media (min-width: 820px) {
+  .how {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ── Case studies: copy beside its evidence, stacked on narrow screens ───────── */
+.case {
+  margin-top: var(--pl-space-5);
+  align-items: start;
+}
+.case__links {
+  margin: var(--pl-space-5) 0 0;
+}
+.case__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pl-space-2);
+}
+.case__card-head h3 {
+  margin: 0;
+}
+.case__card-body {
+  margin: var(--pl-space-3) 0;
+}
+
+/* The workflow specimen: a ToolCard stack with a caption under it. */
+.specimen {
+  margin: 0;
+  min-width: 0;
+}
+.specimen figcaption {
+  margin-top: var(--pl-space-3);
+  font-size: 0.85rem;
+  color: var(--pl-color-fg-muted);
+}
+.specimen__note {
+  margin: 0;
+}

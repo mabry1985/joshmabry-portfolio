@@ -33,7 +33,7 @@ Add as links; each shows the work rather than describing it.
 1. **joshmabry.dev**: portfolio; leads with the operator console and the delivery-gates case study.
 2. **storybook.protolabs.studio**: the protoLabs design system, including agent-UI components (tool cards, command palette).
 3. **protoAgent** (github.com/protoLabsAI/protoAgent): the open-source multi-agent framework.
-4. **glyphkit.design**: GlyphKit, 38 primitives with tokens, motion and theme foundations.
+4. **glyphkit.design**: GlyphKit, 38 primitives with their own tokens, motion and theming.
 5. **FEWS NET visualization specification** (help.fews.net/brand/visualizations): the public spec for the chart and map system. Caption it as the FEWS NET spec for the viz layer I built at Phase2; don't present the spec document as my writing.
 
 ## Experience

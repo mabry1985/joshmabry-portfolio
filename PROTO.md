@@ -76,10 +76,7 @@ The rules, in the imperative:
 - **If a component you need does not exist in `@protolabsai/ui`, stop and say so.**
   Do not invent one. Flag the gap so a real component can be added upstream.
 
-### Proposed amendment (2026-12-17, pending Josh): craft stylesheets
-
-> From the redesign prototype. Not in force until Josh
-> approves; on approval, fold into §3 and §4 and drop this heading.
+### Craft stylesheets
 
 - `src/craft/` holds the site's craft pieces (run replay, theme study, chart study,
   craft log, the command-palette host). They compose `@protolabsai/ui` components
